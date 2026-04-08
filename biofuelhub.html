@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>BiofuelHub — Biocombustíveis & SAF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060d1a;--surface:#0b1525;--card:#0f1e33;--card-h:#142540;
+  --border:#1c3352;--border-s:#152840;
+  --green:#00e5a0;--green2:#009e70;--blue:#4da6ff;--gold:#ffcc55;
+  --purple:#c084fc;--red:#f87171;--orange:#fb923c;--pink:#f472b6;
+  --text:#dde8f5;--muted:#5a7a99;--mid:#8aa8c4;
+  --sw:252px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4,h5{font-family:'Sora',sans-serif}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+/* ── Layout ── */
+.shell{display:flex;min-height:100vh}
+.sidebar{
+  width:var(--sw);flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);
+  position:fixed;top:0;left:0;height:100vh;
+  overflow-y:auto;z-index:200;
+  display:flex;flex-direction:column;padding:22px 10px;
+  transition:transform .3s ease;
+}
+.main{flex:1;margin-left:var(--sw);overflow-x:hidden}
+
+/* ── Nav ── */
+.logo-wrap{padding:0 6px 22px;border-bottom:1px solid var(--border);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.logo-ico{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.logo-name{font-family:'Sora',sans-serif;font-weight:700;font-size:13.5px;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--muted)}
+nav{flex:1;display:flex;flex-direction:column;gap:3px}
+.nl{display:flex;align-items:center;gap:9px;padding:9px 14px;border-radius:9px;cursor:pointer;
+  transition:all .2s;color:var(--muted);font-size:13px;font-family:'Sora',sans-serif;font-weight:500;
+  border:1px solid transparent;user-select:none;text-decoration:none}
+.nl:hover{background:var(--card);color:var(--text);border-color:var(--border-s)}
+.nl.active{background:linear-gradient(135deg,rgba(0,229,160,.13),rgba(77,166,255,.08));color:var(--green);border-color:rgba(0,229,160,.28)}
+.nl span.ico{font-size:15px;flex-shrink:0}
+
+/* ── Mode toggle ── */
+.mode-box{border-top:1px solid var(--border);padding-top:16px;margin-top:12px}
+.mode-label{font-size:10px;color:var(--muted);font-family:'Sora',sans-serif;letter-spacing:.06em;margin-bottom:10px;padding:0 6px;text-transform:uppercase}
+.mode-btns{display:flex;gap:5px}
+.mbtn{flex:1;padding:7px 6px;border-radius:8px;font-size:11px;font-family:'Sora',sans-serif;font-weight:500;
+  cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .2s}
+.mbtn:hover{border-color:rgba(0,229,160,.35);color:var(--text)}
+.mbtn.active{background:linear-gradient(135deg,rgba(0,229,160,.18),rgba(77,166,255,.1));color:var(--green);border-color:rgba(0,229,160,.4)}
+
+/* ── Mobile bar ── */
+.mbar{display:none;position:sticky;top:0;z-index:100;
+  background:rgba(6,13,26,.96);backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+  padding:12px 20px;align-items:center;justify-content:space-between}
+.mbar-logo{display:flex;align-items:center;gap:8px}
+.ham{background:none;border:none;cursor:pointer;color:var(--text);font-size:22px;padding:4px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:150}
+
+/* ── Cards ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;transition:all .25s}
+.card:hover{background:var(--card-h);border-color:rgba(0,229,160,.18);transform:translateY(-2px);box-shadow:0 10px 36px rgba(0,0,0,.35)}
+.card-sm{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;transition:all .25s}
+.card-sm:hover{background:var(--card-h);border-color:rgba(0,229,160,.15)}
+
+/* ── Badge ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:100px;
+  font-size:10.5px;font-weight:700;font-family:'Sora',sans-serif;letter-spacing:.05em;text-transform:uppercase}
+
+/* ── Tab btns ── */
+.tab{padding:7px 14px;border-radius:8px;font-size:12.5px;font-family:'Sora',sans-serif;font-weight:500;
+  cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .2s}
+.tab:hover{border-color:rgba(0,229,160,.35);color:var(--text)}
+.tab.on{background:linear-gradient(135deg,rgba(0,229,160,.18),rgba(77,166,255,.1));color:var(--green);border-color:rgba(0,229,160,.4)}
+
+/* ── Section wrapper ── */
+.sec{padding:56px 48px;max-width:1120px}
+.sec-divider{border-top:1px solid var(--border-s)}
+
+/* ── Grids ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.gf{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+
+/* ── Progress bar ── */
+.pbar-wrap{margin-bottom:10px}
+.pbar-hd{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+.pbar-track{height:5px;border-radius:3px;background:var(--border-s);overflow:hidden}
+.pbar-fill{height:100%;border-radius:3px;transition:width .5s ease}
+
+/* ── Highlight box ── */
+.hlbox{border-radius:14px;padding:22px 26px;border:1px solid;border-left-width:4px}
+
+/* ── Slider ── */
+.slider{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;background:var(--border);outline:none;cursor:pointer}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--green);cursor:pointer;box-shadow:0 0 0 3px rgba(0,229,160,.25);transition:box-shadow .2s}
+.slider::-webkit-slider-thumb:hover{box-shadow:0 0 0 6px rgba(0,229,160,.2)}
+
+/* ── Animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp .55s ease both}
+
+/* ── Tooltip ── */
+.tip-box{display:none;position:absolute;background:#0b1525;border:1px solid #1c3352;border-radius:10px;padding:10px 14px;font-size:12.5px;z-index:50;min-width:160px;pointer-events:none;white-space:nowrap}
+.has-tip{position:relative;cursor:help}
+.has-tip:hover .tip-box{display:block}
+
+/* ── Mode switching ── */
+.tech-only{display:none}
+body.tech-mode .tech-only{display:block}
+.basic-only{display:block}
+body.tech-mode .basic-only{display:none}
+
+/* Mode indicator banner */
+#mode-banner{
+  position:fixed;bottom:16px;right:16px;z-index:300;
+  padding:7px 14px;border-radius:100px;font-size:12px;
+  font-family:'Sora',sans-serif;font-weight:600;
+  border:1px solid;pointer-events:none;
+  transition:all .3s;
+}
+#mode-banner.basic{background:rgba(77,166,255,.13);color:#4da6ff;border-color:rgba(77,166,255,.3)}
+#mode-banner.tech{background:rgba(0,229,160,.13);color:#00e5a0;border-color:rgba(0,229,160,.3)}
+
+/* ── Timeline ── */
+.tl{position:relative;padding-left:52px}
+.tl-line{position:absolute;left:16px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,var(--orange),var(--green),var(--blue),var(--purple),var(--gold),var(--pink))}
+.tl-item{position:relative;margin-bottom:14px}
+.tl-dot{position:absolute;left:-45px;top:8px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px}
+
+/* ── Radar simple (CSS) ── */
+.radar-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.rl-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.rl-dot{width:10px;height:10px;border-radius:50%}
+
+/* ── Footer ── */
+footer{border-top:1px solid var(--border);padding:32px 48px;background:var(--surface)}
+.ft-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;max-width:1060px}
+.ft-tags{display:flex;gap:20px;flex-wrap:wrap}
+.ft-tag{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+
+/* ── Responsive ── */
+@media(max-width:960px){
+  :root{--sw:0px}
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .mbar{display:flex}
+  .overlay.on{display:block}
+  .main{margin-left:0}
+  .sec{padding:36px 20px}
+  .g2{grid-template-columns:1fr}
+  .g4{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:560px){
+  .g4{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<!-- ░░ SIDEBAR ░░ -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-ico">🌱</div>
+    <div>
+      <div class="logo-name">BiofuelHub</div>
+      <div class="logo-sub">Plataforma Educacional</div>
+    </div>
+  </div>
+  <nav>
+    <a class="nl active" onclick="goto('hero')">    <span class="ico">🏠</span>Início</a>
+    <a class="nl" onclick="goto('energy')">  <span class="ico">⚡</span>Transição Energética</a>
+    <a class="nl" onclick="goto('biofuels')"><span class="ico">💧</span>Biocombustíveis</a>
+    <a class="nl" onclick="goto('saf')">     <span class="ico">✈️</span>SAF</a>
+    <a class="nl" onclick="goto('env')">     <span class="ico">🌍</span>Meio Ambiente</a>
+    <a class="nl" onclick="goto('reg')">     <span class="ico">⚖️</span>Regulatório</a>
+    <a class="nl" onclick="goto('econ')">    <span class="ico">📈</span>Econômico</a>
+    <a class="nl" onclick="goto('sim')">     <span class="ico">🔬</span>Simulador</a>
+    <a class="nl" onclick="goto('insights')"><span class="ico">💡</span>Insights</a>
+  </nav>
+  <div class="mode-box">
+    <div class="mode-label">Modo de Exibição</div>
+    <div class="mode-btns">
+      <button class="mbtn active" id="modeBasic" onclick="setMode(false)">📚 Básico</button>
+      <button class="mbtn" id="modeTech" onclick="setMode(true)">🔬 Técnico</button>
+    </div>
+    <div id="mode-hint" style="margin-top:10px;padding:8px 10px;background:rgba(77,166,255,.08);border:1px solid rgba(77,166,255,.18);border-radius:8px">
+      <p style="font-size:11px;color:#4da6ff;line-height:1.5">📚 <strong>Básico:</strong> linguagem acessível para todos</p>
+    </div>
+  </div>
+</aside>
+
+<!-- ░░ MOBILE BAR ░░ -->
+<div class="mbar">
+  <div class="mbar-logo">
+    <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;align-items:center;justify-content:center;font-size:14px">🌱</div>
+    <span style="font-family:'Sora',sans-serif;font-weight:700;font-size:14px;color:var(--green)">BiofuelHub</span>
+  </div>
+  <button class="ham" onclick="toggleSidebar()" id="hamBtn">☰</button>
+</div>
+<div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+<div id="mode-banner" class="basic">📚 Modo Básico</div>
+
+<!-- ░░ MAIN ░░ -->
+<main class="main">
+
+<!-- ═══════════════════════════════════════
+     HERO
+════════════════════════════════════════ -->
+<section id="hero" style="position:relative;padding:80px 48px 64px;overflow:hidden">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 65% 10%,rgba(0,229,160,.05) 0%,transparent 65%),radial-gradient(ellipse 55% 40% at 85% 85%,rgba(77,166,255,.04) 0%,transparent 65%);pointer-events:none"></div>
+  <div style="max-width:1060px;position:relative">
+    <span class="badge" style="background:rgba(0,229,160,.13);color:var(--green);border:1px solid rgba(0,229,160,.28);margin-bottom:22px;display:inline-flex">
+      🌱 PLATAFORMA EDUCACIONAL INTERATIVA
+    </span>
+    <h1 style="font-weight:800;font-size:clamp(32px,5vw,58px);line-height:1.12;max-width:680px;margin-bottom:20px">
+      Biocombustíveis &amp;<br>
+      <span style="background:linear-gradient(130deg,#00e5a0,#4da6ff 60%);-webkit-background-clip:text;-webkit-text-fill-color:transparent">
+        Transição Energética
+      </span>
+    </h1>
+    <p style="color:var(--muted);font-size:16px;max-width:520px;line-height:1.72;margin-bottom:44px">
+      <span class="basic-only">Explore dados, tecnologias e políticas sobre biocombustíveis, SAF e o caminho para uma aviação sustentável. Para estudantes, pesquisadores e formuladores de política.</span>
+      <span class="tech-only">Plataforma de análise técnica sobre tecnologias de biocombustíveis avançados, rotas de produção de SAF (HEFA, FT-BTL, ATJ, SIP, Power-to-Liquid), cenários de ciclo de vida (ACV/LCA) e arcabouço regulatório internacional (CORSIA, RefuelEU, IRA, RenovaBio).</span>
+    </p>
+    <div class="g4" style="max-width:880px">
+      <div class="card fade-in" style="text-align:center;animation-delay:.0s">
+        <div style="font-size:24px;margin-bottom:10px">✈️</div>
+        <div style="font-size:30px;font-weight:800;font-family:'Sora',sans-serif;color:var(--green);margin-bottom:5px">↓80%</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.45">Redução de emissões com SAF</div>
+        <div style="font-size:11px;color:#00e5a099;margin-top:4px">vs querosene fóssil (HEFA)</div>
+      </div>
+      <div class="card fade-in" style="text-align:center;animation-delay:.08s">
+        <div style="font-size:24px;margin-bottom:10px">💹</div>
+        <div style="font-size:30px;font-weight:800;font-family:'Sora',sans-serif;color:var(--blue);margin-bottom:5px">$1T</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.45">Mercado SAF projetado 2050</div>
+        <div style="font-size:11px;color:#4da6ff99;margin-top:4px">crescimento de 650×</div>
+      </div>
+      <div class="card fade-in" style="text-align:center;animation-delay:.16s">
+        <div style="font-size:24px;margin-bottom:10px">🎯</div>
+        <div style="font-size:30px;font-weight:800;font-family:'Sora',sans-serif;color:var(--gold);margin-bottom:5px">5%</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.45">Meta SAF aviação global 2030</div>
+        <div style="font-size:11px;color:#ffcc5599;margin-top:4px">ICAO / CORSIA</div>
+      </div>
+      <div class="card fade-in" style="text-align:center;animation-delay:.24s">
+        <div style="font-size:24px;margin-bottom:10px">🇧🇷</div>
+        <div style="font-size:30px;font-weight:800;font-family:'Sora',sans-serif;color:var(--purple);margin-bottom:5px">#1</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.45">Potencial produção SAF – Brasil</div>
+        <div style="font-size:11px;color:#c084fc99;margin-top:4px">maior do mundo</div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     ENERGY TRANSITION
+════════════════════════════════════════ -->
+<section id="energy" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(255,204,85,.1);border:1px solid rgba(255,204,85,.3);display:flex;align-items:center;justify-content:center;font-size:20px">⚡</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(255,204,85,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Transição Energética Global</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:32px">
+    <span class="basic-only">A descarbonização dos transportes é um dos maiores desafios da transição. Setores de difícil eletrificação, como aviação, marítimo e transporte pesado, dependem de biocombustíveis.</span>
+    <span class="tech-only">Setores hard-to-abate (aviação, marítimo, transporte pesado) representam ~25% das emissões globais de CO₂ e possuem vias limitadas de eletrificação direta no horizonte 2030–2050. O forçamento radiativo da aviação — incluindo contrails e óxidos de nitrogênio — eleva seu impacto climático efetivo para ~3,5% do total antropogênico (Lee et al., 2021).</span>
+  </p>
+
+  <div class="g3" style="margin-bottom:40px">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-size:17px">🏭</span>
+        <span style="font-family:'Sora',sans-serif;font-weight:600;font-size:14.5px;color:var(--text)">O Problema</span>
+      </div>
+      <p class="basic-only" style="font-size:13.5px;color:var(--muted);line-height:1.62">A aviação responde por ~2,5% das emissões globais de CO₂ e ~4% do forçamento radiativo. A eletrificação direta é inviável para rotas longas nos próximos 20 anos.</p>
+      <p class="tech-only" style="font-size:13.5px;color:var(--muted);line-height:1.62">Aviação: 2,5% CO₂ direto + ~4% forçamento radiativo efetivo (RF). Densidade energética do querosene (43 MJ/kg) é 60× superior às baterias Li-ion atuais (~250 Wh/kg). Rotas &gt;2.000 km são economicamente inviáveis com propulsão elétrica até 2040 segundo projeções da IATA e Airbus.</p>
+      <div class="tech-only" style="margin-top:10px;padding:8px 10px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);border-radius:8px;font-size:11.5px;color:#f87171">
+        📊 Fonte: IPCC AR6 WG3, Lee et al. (2021) Atmospheric Environment
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-size:17px">🌱</span>
+        <span style="font-family:'Sora',sans-serif;font-weight:600;font-size:14.5px;color:var(--text)">A Solução</span>
+      </div>
+      <p class="basic-only" style="font-size:13.5px;color:var(--muted);line-height:1.62">Biocombustíveis avançados e SAF são a única via escalável de curto prazo para descarbonizar a aviação com a infraestrutura existente.</p>
+      <p class="tech-only" style="font-size:13.5px;color:var(--muted);line-height:1.62">SAF são combustíveis drop-in certificados pela ASTM D7566 — compatíveis com turbinas existentes em blends de até 50% (HEFA/ATJ) ou 100% (FT-BTL em desenvolvimento). Redução de emissões LCA de 15–90% dependendo da rota e matéria-prima. Único vetor de descarbonização escalável no curto prazo para a aviação.</p>
+      <div class="tech-only" style="margin-top:10px;padding:8px 10px;background:rgba(0,229,160,.08);border:1px solid rgba(0,229,160,.2);border-radius:8px;font-size:11.5px;color:#00e5a0">
+        ✅ Certificação: ASTM D7566 / ASTM D1655 (drop-in)
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <span style="font-size:17px">☀️</span>
+        <span style="font-family:'Sora',sans-serif;font-weight:600;font-size:14.5px;color:var(--text)">A Oportunidade</span>
+      </div>
+      <p class="basic-only" style="font-size:13.5px;color:var(--muted);line-height:1.62">Países com abundância de biomassa possuem vantagem competitiva única. O mercado global de SAF pode movimentar mais de US$ 1 trilhão até 2050.</p>
+      <p class="tech-only" style="font-size:13.5px;color:var(--muted);line-height:1.62">Mercado SAF: US$ 0,3B (2022) → US$ 1,3T (2050) — CAGR estimado de ~35%. Brasil possui 8,5M ha de área subutilizada apta para cultivo de feedstocks 2G sem competição com alimentos. Potencial de produção: 50–80 Mt SAF/ano (IEA, CGEE 2023), suficiente para ~40% da demanda global projetada.</p>
+      <div class="tech-only" style="margin-top:10px;padding:8px 10px;background:rgba(255,204,85,.08);border:1px solid rgba(255,204,85,.2);border-radius:8px;font-size:11.5px;color:#ffcc55">
+        📈 Fonte: IEA Net Zero 2050, IATA SAF Forecast 2023, CGEE Brasil 2023
+      </div>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:17px;margin-bottom:22px;color:var(--text)">Linha do Tempo da Transição</h3>
+  <div class="tl">
+    <div class="tl-line"></div>
+    <div id="timeline-items"></div>
+  </div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     BIOFUELS
+════════════════════════════════════════ -->
+<section id="biofuels" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(77,166,255,.1);border:1px solid rgba(77,166,255,.3);display:flex;align-items:center;justify-content:center;font-size:20px">💧</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(77,166,255,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Biocombustíveis</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:28px">Combustíveis produzidos a partir de biomassa — alternativas renováveis e de baixo carbono para substituir os derivados de petróleo.</p>
+
+  <div style="display:flex;gap:8px;margin-bottom:26px;flex-wrap:wrap">
+    <button class="tab on" onclick="showTab('types')">🔥 Tipos</button>
+    <button class="tab" onclick="showTab('gens')">🧬 Gerações</button>
+    <button class="tab" onclick="showTab('feed')">🌾 Matérias-Primas</button>
+  </div>
+
+  <!-- TYPES -->
+  <div id="tab-types">
+    <div class="gf" id="types-grid"></div>
+  </div>
+
+  <!-- GENS -->
+  <div id="tab-gens" style="display:none">
+    <div style="display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap" id="gen-btns"></div>
+    <div id="gen-card"></div>
+  </div>
+
+  <!-- FEEDSTOCKS -->
+  <div id="tab-feed" style="display:none">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px" id="feed-grid"></div>
+  </div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     SAF
+════════════════════════════════════════ -->
+<section id="saf" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(192,132,252,.1);border:1px solid rgba(192,132,252,.3);display:flex;align-items:center;justify-content:center;font-size:20px">✈️</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(192,132,252,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">SAF — Sustainable Aviation Fuel</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:28px">
+    <span class="basic-only">O combustível de aviação sustentável é a solução mais viável para descarbonizar a aviação global no curto e médio prazo, sendo 100% compatível com aeronaves e infraestrutura existentes.</span>
+    <span class="tech-only">SAF são hidrocarbonetos de cadeia longa (C8–C16) produzidos a partir de fontes renováveis, certificados pela ASTM D7566 em 7 rotas aprovadas. Composição química similar ao Jet-A/A1, com menores concentrações de aromáticos (melhora perfil de queima) e enxofre. Blending máximo atual: 50% (HEFA/ATJ/SIP/co-processing) — limitação de lubrificidade e compostos aromáticos para compatibilidade com elastômeros.</span>
+  </p>
+
+  <!-- Brazil callout -->
+  <div class="hlbox" style="background:linear-gradient(135deg,rgba(0,229,160,.07),rgba(0,229,160,.02));border-color:rgba(0,229,160,.28);margin-bottom:36px">
+    <div style="display:flex;gap:16px;align-items:flex-start">
+      <span style="font-size:32px;flex-shrink:0">🇧🇷</span>
+      <div>
+        <p style="font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--green);margin-bottom:10px">Posicionamento Estratégico do Brasil</p>
+        <p style="font-size:15.5px;color:var(--mid);line-height:1.72;font-style:italic">
+          "O Brasil pode ser apenas <strong style="color:var(--text)">fornecedor de matéria-prima</strong> ou pode se posicionar como
+          <strong style="color:var(--green)">protagonista na produção de combustíveis sustentáveis de aviação</strong>."
+        </p>
+        <div class="tech-only" style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+          <div style="padding:10px 12px;background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.18);border-radius:8px">
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em">Potencial ETJ/ATJ</div>
+            <div style="font-size:16px;font-weight:700;font-family:'Sora',sans-serif;color:#00e5a0">24 Mt/ano</div>
+            <div style="font-size:11px;color:var(--muted)">a partir de etanol de cana</div>
+          </div>
+          <div style="padding:10px 12px;background:rgba(77,166,255,.06);border:1px solid rgba(77,166,255,.18);border-radius:8px">
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em">UCO disponível</div>
+            <div style="font-size:16px;font-weight:700;font-family:'Sora',sans-serif;color:#4da6ff">1,5 Mt/ano</div>
+            <div style="font-size:11px;color:var(--muted)">óleo de fritura coletado</div>
+          </div>
+          <div style="padding:10px 12px;background:rgba(255,204,85,.06);border:1px solid rgba(255,204,85,.18);border-radius:8px">
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em">Biomassa 2G</div>
+            <div style="font-size:16px;font-weight:700;font-family:'Sora',sans-serif;color:#ffcc55">400 Mt/ano</div>
+            <div style="font-size:11px;color:var(--muted)">bagaço + palha de cana</div>
+          </div>
+          <div style="padding:10px 12px;background:rgba(192,132,252,.06);border:1px solid rgba(192,132,252,.18);border-radius:8px">
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em">Demanda dom. 2030</div>
+            <div style="font-size:16px;font-weight:700;font-family:'Sora',sans-serif;color:#c084fc">0,8 Mt/ano</div>
+            <div style="font-size:11px;color:var(--muted)">mandato estimado Anac/ANP</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:17px;margin-bottom:18px;color:var(--text)">Rotas Tecnológicas de Produção</h3>
+  <div class="gf" id="routes-grid" style="margin-bottom:40px"></div>
+
+  <!-- Charts row -->
+  <div class="g2" style="margin-bottom:36px">
+    <div class="card">
+      <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--text);margin-bottom:6px">Emissões de Ciclo de Vida</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Índice relativo de GEE (Querosene = 100)</p>
+      <div style="position:relative;height:240px">
+        <canvas id="emChart" role="img" aria-label="Gráfico de barras comparando emissões de ciclo de vida de combustíveis. Querosene fóssil 100, HEFA-SAF 20, FT-BTL 15, ATJ 40.">Emissões: Querosene 100, HEFA 20, FT-BTL 15, ATJ 40, SIP 35.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--text);margin-bottom:6px">Comparativo de Rotas SAF</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Maturidade, redução de emissões e custo</p>
+      <div style="position:relative;height:240px">
+        <canvas id="radarChart" role="img" aria-label="Gráfico radar comparando HEFA, ATJ e FT-BTL em maturidade, redução de emissões, escalabilidade, custo e sustentabilidade.">Comparativo de rotas: HEFA lidera em maturidade, FT-BTL lidera em redução de emissões.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Players -->
+  <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:17px;margin-bottom:16px;color:var(--text)">Principais Players Globais e no Brasil</h3>
+  <div id="players-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px"></div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     ENVIRONMENTAL
+════════════════════════════════════════ -->
+<section id="env" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);display:flex;align-items:center;justify-content:center;font-size:20px">🌍</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(0,229,160,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Aspectos Ambientais</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:32px">
+    <span class="basic-only">A Avaliação do Ciclo de Vida (ACV) é o método padrão para mensurar o impacto real dos biocombustíveis no clima.</span>
+    <span class="tech-only">A ACV (ISO 14040/14044) quantifica emissões de GEE do poço ao tanque (WTT) e do tanque à roda (TTW), resultando no ciclo completo poço-à-asa (WTW). Para SAF, inclui cultivo/coleta de feedstock, pré-tratamento, conversão, refino, distribuição, blending e combustão. A metodologia da ICAO (CORSIA Eligible Fuels) exige ACV com margem de incerteza &lt;10% e auditoria terceira independente.</span>
+  </p>
+
+  <div class="g2" style="margin-bottom:32px">
+    <div class="card">
+      <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--text);margin-bottom:6px">SAF vs Combustível Fóssil</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Desempenho ambiental por indicador (maior = melhor para SAF)</p>
+      <div style="position:relative;height:260px">
+        <canvas id="envChart" role="img" aria-label="Gráfico de barras horizontais comparando SAF e fóssil em indicadores ambientais como CO₂, uso de terra, água.">SAF supera fóssil em todos os indicadores ambientais mensurados.</canvas>
+      </div>
+      <div class="radar-legend">
+        <span class="rl-item"><span class="rl-dot" style="background:#00e5a0"></span>SAF</span>
+        <span class="rl-item"><span class="rl-dot" style="background:#f87171"></span>Fóssil</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card-sm">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="font-size:20px;flex-shrink:0">🌡️</span>
+          <div>
+            <div style="font-family:'Sora',sans-serif;font-weight:600;font-size:13.5px;color:var(--green);margin-bottom:4px">Ciclo de Vida (ACV)</div>
+            <p class="basic-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">SAF pode reduzir até 80% das emissões líquidas de GEE. O método ACV considera cultivo, processamento, distribuição e combustão.</p>
+            <p class="tech-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">HEFA-UCO: 10–15 gCO₂eq/MJ vs 89 gCO₂eq/MJ do Jet-A (redução ~83–89%). ATJ-etanol cana: 25–35 gCO₂eq/MJ (redução 60–72%). FT-BTL resíduos: 8–12 gCO₂eq/MJ (redução 85–91%). Power-to-Liquid: &lt;5 gCO₂eq/MJ com energia renovável (redução &gt;94%).</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-sm">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="font-size:20px;flex-shrink:0">🌍</span>
+          <div>
+            <div style="font-family:'Sora',sans-serif;font-weight:600;font-size:13.5px;color:var(--gold);margin-bottom:4px">ILUC — Mudança Indireta no Uso da Terra</div>
+            <p class="basic-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">Principal risco dos biocombustíveis de 1ª geração. Resíduos e matérias 2G/3G eliminam esse risco quase completamente.</p>
+            <p class="tech-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">Fator ILUC estimado para soja: 55 gCO₂eq/MJ (ICCT 2020). Cana-de-açúcar: 13 gCO₂eq/MJ. Resíduos agrícolas/florestais: 0–2 gCO₂eq/MJ. Critério da RED III (UE): feedstocks com ILUC &gt;35 gCO₂eq/MJ são excluídos após 2030. Brasil usa zoneamento agroecológico (ZAE-Cana) como proxy.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-sm">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="font-size:20px;flex-shrink:0">💧</span>
+          <div>
+            <div style="font-family:'Sora',sans-serif;font-weight:600;font-size:13.5px;color:var(--blue);margin-bottom:4px">Uso de Água</div>
+            <p class="basic-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">Biocombustíveis 2G e 3G têm pegada hídrica muito menor. Cana-de-açúcar é mais eficiente que milho e soja.</p>
+            <p class="tech-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">Pegada hídrica: milho EUA = 1.300 L/L etanol; cana BR = 90–200 L/L (irrigação &lt;15% da área). Bagaço/palha: &lt;50 L/L etanol 2G (água processual). Microalgas (fotobiorreatores): 4–8 L/L biocombustível — alta eficiência hídrica com CO₂ capturado.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card-sm">
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="font-size:20px;flex-shrink:0">🌿</span>
+          <div>
+            <div style="font-family:'Sora',sans-serif;font-weight:600;font-size:13.5px;color:var(--purple);margin-bottom:4px">Certificações</div>
+            <p class="basic-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">ISCC, RSB e Bonsucro garantem rastreabilidade, sem desflorestamento e com boas práticas socioambientais.</p>
+            <p class="tech-only" style="font-size:12.5px;color:var(--muted);line-height:1.55">ISCC CORSIA: único esquema de certificação aceito pela ICAO para CORSIA Phase 1. RSB (Roundtable on Sustainable Biomaterials): padrão mais rigoroso (12 princípios). Bonsucro: específico para cana. Todos exigem rastreio de cadeia de custódia, monitoramento de emissões e auditorias anuais independentes (ISO 14064).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:17px;margin-bottom:16px;color:var(--text)">🇧🇷 Potencial de Matérias-Primas Sustentáveis no Brasil</h3>
+  <div class="card">
+    <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Índice de potencial produtivo sustentável por fonte (0–100)</p>
+    <div style="position:relative;height:200px">
+      <canvas id="brPotChart" role="img" aria-label="Gráfico de barras mostrando potencial de matérias-primas brasileiras para SAF. Cana-de-açúcar lidera com 92.">Cana 92, Bagaço 85, Soja/UCO 78, Eucalipto 70, Resíduos 62, Algas 55.</canvas>
+    </div>
+  </div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     REGULATORY
+════════════════════════════════════════ -->
+<section id="reg" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(255,204,85,.1);border:1px solid rgba(255,204,85,.3);display:flex;align-items:center;justify-content:center;font-size:20px">⚖️</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(255,204,85,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Aspectos Regulatórios</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:32px">
+    <span class="basic-only">Um arcabouço regulatório sólido é o principal catalisador para escalar o mercado de SAF. O Brasil ainda está construindo sua estratégia.</span>
+    <span class="tech-only">A arquitetura regulatória global para SAF opera em três camadas: (1) mecanismos de compensação/cap-and-trade (CORSIA, EU-ETS); (2) mandatos volumétricos obrigatórios (RefuelEU, UK SAF Mandate, RFS-EUA); (3) incentivos fiscais e creditícios (IRA §45Z, CBAM, CBIOs). O Brasil opera predominantemente na camada 3, sem mandato volumétrico para SAF ainda vigente.</span>
+  </p>
+
+  <div id="reg-grid" class="g4" style="margin-bottom:44px"></div>
+
+  <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:17px;margin-bottom:20px;color:var(--text)">Linha do Tempo de Políticas Públicas</h3>
+  <div style="overflow-x:auto;padding-bottom:12px">
+    <div id="policy-tl" style="display:flex;gap:0;min-width:900px"></div>
+  </div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     ECONOMIC
+════════════════════════════════════════ -->
+<section id="econ" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(255,204,85,.1);border:1px solid rgba(255,204,85,.3);display:flex;align-items:center;justify-content:center;font-size:20px">📈</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(255,204,85,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Aspectos Econômicos</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:32px">
+    <span class="basic-only">O custo do SAF ainda é 2–5× o do querosene fóssil, mas projeta-se queda expressiva com escala e aprendizagem tecnológica.</span>
+    <span class="tech-only">Custo nivelado de produção (LCOP) do SAF: HEFA US$ 1,8–2,5/litro; ATJ US$ 2,8–4,2/litro; FT-BTL US$ 3,5–5,0/litro vs Jet-A US$ 0,5–0,7/litro. O "SAF premium" é financiado via blending mandates, CBIOs, créditos CORSIA e voluntary carbon markets. Curva de aprendizagem estimada: 15–20% redução de custo a cada duplicação de capacidade instalada (IEA, 2023).</span>
+  </p>
+
+  <div class="g2" style="margin-bottom:28px">
+    <div class="card">
+      <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--text);margin-bottom:6px">Custo de Produção (USD/litro)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Comparativo atual e projeção 2035</p>
+      <div style="position:relative;height:240px">
+        <canvas id="costChart" role="img" aria-label="Gráfico de barras comparando custos de produção. Querosene 0,60, HEFA hoje 2,10, ATJ hoje 3,50. Projeção HEFA 2035: 1,10.">Custos: Querosene $0,60, HEFA $2,10, ATJ $3,50. Projeções 2035 mostram queda.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--text);margin-bottom:6px">Projeção Mercado SAF (Mtoe)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:18px">SAF vs querosene convencional até 2050</p>
+      <div style="position:relative;height:240px">
+        <canvas id="mktChart" role="img" aria-label="Gráfico de área mostrando crescimento do SAF de 0,03 Mtoe em 2021 até 198 Mtoe em 2050, enquanto querosene convencional decresce.">SAF cresce de quase zero em 2021 para 198 Mtoe em 2050.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="g4">
+    <div class="card" style="text-align:center;padding:20px 16px">
+      <div style="font-size:26px;margin-bottom:8px">💰</div>
+      <div style="font-family:'Sora',sans-serif;font-weight:800;font-size:28px;color:var(--gold)">$7B</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45">Investimentos em SAF em 2023</div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px 16px">
+      <div style="font-size:26px;margin-bottom:8px">📈</div>
+      <div style="font-family:'Sora',sans-serif;font-weight:800;font-size:28px;color:var(--green)">650%</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45">Crescimento produção SAF 2021–2023</div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px 16px">
+      <div style="font-size:26px;margin-bottom:8px">🇧🇷</div>
+      <div style="font-family:'Sora',sans-serif;font-weight:800;font-size:28px;color:var(--blue)">$50B</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45">Oportunidade econômica BR até 2030</div>
+    </div>
+    <div class="card" style="text-align:center;padding:20px 16px">
+      <div style="font-size:26px;margin-bottom:8px">✈️</div>
+      <div style="font-family:'Sora',sans-serif;font-weight:800;font-size:28px;color:var(--purple)">200+</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:5px;line-height:1.45">Aeroportos com SAF disponível</div>
+    </div>
+  </div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     SIMULATOR
+════════════════════════════════════════ -->
+<section id="sim" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(77,166,255,.1);border:1px solid rgba(77,166,255,.3);display:flex;align-items:center;justify-content:center;font-size:20px">🔬</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(77,166,255,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Simulador de Emissões</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:32px">
+    <span class="basic-only">Calcule a redução de emissões ao incorporar SAF. Baseado em dados médios da literatura científica (ICAO, IEA, IATA).</span>
+    <span class="tech-only">Modelo simplificado de ACV baseado no fator médio de emissão de Jet-A (89 gCO₂eq/MJ, ICAO CORSIA) e consumo específico médio de 3,5 L/100 pax·km (narrow-body) ou 4,5 L/100 pax·km (wide-body). Fatores de redução por rota: HEFA 80%, FT-BTL 85%, ATJ 60%, SIP 65% — valores medianos dos intervalos ICAO SAF Lifecycle Database (2023).</span>
+  </p>
+
+  <div class="g2">
+    <div class="card">
+      <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:16px;color:var(--text);margin-bottom:24px">⚙️ Parâmetros</h3>
+
+      <div style="margin-bottom:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <label style="font-size:13.5px;color:var(--mid)">Voos por mês</label>
+          <span id="out-flights" style="font-family:'Sora',sans-serif;font-weight:700;font-size:15px;color:var(--green)">20 voos</span>
+        </div>
+        <input type="range" class="slider" id="sl-flights" min="1" max="200" value="20" oninput="updateSim()">
+        </div>
+
+      <div style="margin-bottom:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <label style="font-size:13.5px;color:var(--mid)">Blend de SAF (%)</label>
+          <span id="out-blend" style="font-family:'Sora',sans-serif;font-weight:700;font-size:15px;color:var(--green)">30%</span>
+        </div>
+        <input type="range" class="slider" id="sl-blend" min="0" max="50" value="30" oninput="updateSim()">
+        <div style="font-size:10.5px;color:var(--muted);margin-top:4px">ℹ️ Limite técnico atual: 50%</div>
+      </div>
+
+      <div style="margin-bottom:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <label style="font-size:13.5px;color:var(--mid)">Distância média (km)</label>
+          <span id="out-dist" style="font-family:'Sora',sans-serif;font-weight:700;font-size:15px;color:var(--green)">5.000 km</span>
+        </div>
+        <input type="range" class="slider" id="sl-dist" min="500" max="15000" step="100" value="5000" oninput="updateSim()">
+      </div>
+
+      <div>
+        <label style="font-size:13.5px;color:var(--mid);display:block;margin-bottom:10px">Rota Tecnológica SAF</label>
+        <div style="display:flex;gap:7px;flex-wrap:wrap" id="route-btns"></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="g2">
+        <div class="card" style="text-align:center;border-color:rgba(248,113,113,.25)">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px">🔴 Com Querosene Fóssil</div>
+          <div id="sim-fossil" style="font-family:'Sora',sans-serif;font-weight:800;font-size:26px;color:var(--red)">—</div>
+          <div style="font-size:11px;color:var(--muted)">CO₂ / mês</div>
+        </div>
+        <div class="card" style="text-align:center;border-color:rgba(0,229,160,.25)">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px">🟢 Com SAF</div>
+          <div id="sim-saf" style="font-family:'Sora',sans-serif;font-weight:800;font-size:26px;color:var(--green)">—</div>
+          <div style="font-size:11px;color:var(--muted)">CO₂ / mês</div>
+        </div>
+      </div>
+      <div class="card" style="background:linear-gradient(135deg,rgba(0,229,160,.09),rgba(77,166,255,.05));border-color:rgba(0,229,160,.28)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div style="font-size:12px;color:var(--muted)">✅ Redução Alcançada</div>
+          <span id="sim-pct" class="badge" style="background:rgba(0,229,160,.15);color:var(--green);border:1px solid rgba(0,229,160,.3)">0%</span>
+        </div>
+        <div id="sim-saved" style="font-family:'Sora',sans-serif;font-weight:800;font-size:36px;color:var(--green);margin-bottom:8px">0t CO₂</div>
+        <div id="sim-trees" style="font-size:13px;color:var(--blue);margin-bottom:14px"></div>
+        <div style="height:6px;border-radius:3px;background:var(--border-s);overflow:hidden">
+          <div id="sim-bar" style="height:100%;border-radius:3px;background:linear-gradient(90deg,#00e5a0,#4da6ff);width:0%;transition:width .5s"></div>
+        </div>
+      </div>
+      <div class="card" style="padding:16px">
+        <div style="position:relative;height:150px">
+          <canvas id="simChart" role="img" aria-label="Gráfico de barras comparando emissões com querosene fóssil vs com SAF.">Comparação de emissões: fóssil vs SAF.</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="sec-divider"></div>
+
+<!-- ═══════════════════════════════════════
+     INSIGHTS
+════════════════════════════════════════ -->
+<section id="insights" class="sec">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div style="width:44px;height:44px;border-radius:12px;background:rgba(192,132,252,.1);border:1px solid rgba(192,132,252,.3);display:flex;align-items:center;justify-content:center;font-size:20px">💡</div>
+    <div style="flex:1;height:2px;background:linear-gradient(90deg,rgba(192,132,252,.6),transparent);border-radius:2px"></div>
+  </div>
+  <h2 style="font-size:26px;font-weight:700;margin-bottom:8px">Insights Estratégicos &amp; Conclusões</h2>
+  <p style="color:var(--muted);font-size:14.5px;max-width:640px;line-height:1.65;margin-bottom:32px">Recomendações baseadas em evidências para formuladores de política, setor privado e academia.</p>
+
+  <div class="g3" style="margin-bottom:36px" id="insights-grid"></div>
+
+  <div class="hlbox" style="background:linear-gradient(135deg,rgba(192,132,252,.07),rgba(77,166,255,.04));border-color:rgba(192,132,252,.3)">
+    <div style="display:flex;gap:18px;align-items:flex-start">
+      <span style="font-size:34px;flex-shrink:0">🔮</span>
+      <div>
+        <h3 style="font-family:'Sora',sans-serif;font-weight:700;font-size:19px;color:var(--purple);margin-bottom:12px">Brasil 2030 — A Janela de Oportunidade</h3>
+        <p style="font-size:15px;color:var(--mid);line-height:1.75;margin-bottom:16px">
+          Com a maior abundância de biomassa do planeta, expertise consolidada em biocombustíveis e infraestrutura logística em expansão, o Brasil reúne todas as condições para se tornar o
+          <strong style="color:var(--text)">maior produtor global de SAF</strong>.
+          As decisões de investimento, regulatórias e tecnológicas tomadas entre
+          <strong style="color:var(--purple)">2024 e 2028</strong>
+          definirão o posicionamento do país nas próximas décadas nesse mercado trilionário.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <span class="badge" style="background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.25)">🌿 Biomassa abundante</span>
+          <span class="badge" style="background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.25)">⚡ Energia limpa barata</span>
+          <span class="badge" style="background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.25)">🔬 Expertise técnica</span>
+          <span class="badge" style="background:rgba(192,132,252,.12);color:var(--purple);border:1px solid rgba(192,132,252,.25)">🚀 Mercado em formação</span>
+        </div>
+        <p style="font-size:14px;color:var(--green);font-weight:600;font-family:'Sora',sans-serif">⏰ O tempo de escolha é agora.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft-inner">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;align-items:center;justify-content:center;font-size:14px">🌱</div>
+      <div>
+        <div style="font-family:'Sora',sans-serif;font-weight:600;font-size:13px;color:var(--text)">BiofuelHub</div>
+        <div style="font-size:11px;color:var(--muted)">Plataforma Educacional de Biocombustíveis &amp; SAF</div>
+      </div>
+    </div>
+    <div class="ft-tags">
+      <span class="ft-tag">👩‍🎓 Estudantes</span>
+      <span class="ft-tag">🔬 Pesquisadores</span>
+      <span class="ft-tag">🏛️ Policy Makers</span>
+      <span class="ft-tag">🏭 Setor Privado</span>
+    </div>
+  </div>
+</footer>
+
+</main>
+</div>
+
+<script>
+/* ── DATA ── */
+const TIMELINE = [
+  {y:"1970s",t:"Crises do petróleo impulsionam pesquisa em alternativas energéticas",c:"#fb923c"},
+  {y:"1990s",t:"Brasil escala etanol de cana — maior programa biocombustível do mundo",c:"#00e5a0"},
+  {y:"2000s",t:"Protocolo de Kyoto e primeiras políticas de mandato de biocombustíveis",c:"#4da6ff"},
+  {y:"2010s",t:"Acordo de Paris, RenovaBio, expansão de biocombustíveis avançados",c:"#c084fc"},
+  {y:"2020s",t:"SAF em escala comercial, mandatos regulatórios e bilhões em investimentos",c:"#ffcc55"},
+  {y:"2030+",t:"Net-zero aviação, SAF como padrão — Brasil pode liderar este mercado",c:"#f472b6"},
+];
+
+const TYPES = [
+  {n:"Etanol",ico:"💧",c:"#00e5a0",sh:62,d:"Produzido por fermentação de biomassas açucaradas (cana) ou amiláceas (milho). Brasil é o 2º produtor mundial.",u:"Automotivo, blendagem com gasolina"},
+  {n:"Biodiesel / HVO",ico:"🔥",c:"#ffcc55",sh:24,d:"Éster metílico ou HVO renovável avançado com melhor perfil de emissões e sem restrições de blendagem.",u:"Caminhões, máquinas agrícolas"},
+  {n:"Biogás / Biometano",ico:"💨",c:"#4da6ff",sh:8,d:"Digestão anaeróbia de resíduos orgânicos. Biometano comprimido é substituto direto do GNV.",u:"Transporte urbano, geração elétrica"},
+  {n:"SAF",ico:"✈️",c:"#c084fc",sh:6,d:"Combustível de aviação sustentável. Drop-in fuel — compatível com aeronaves e infraestrutura existentes.",u:"Aviação comercial, carga aérea"},
+];
+
+const GENS = [
+  {g:"1ª Geração",fp:"Cana, soja, milho",eff:65,comp:"Alta",ex:"Etanol, Biodiesel",c:"#ffcc55",
+   d:"Tecnologia consolidada e economicamente viável, porém gera debate sobre competição com alimentos e uso da terra.",trl:"TRL 9 — Tecnologia plenamente comercial"},
+  {g:"2ª Geração",fp:"Bagaço, palha, resíduos florestais",eff:80,comp:"Baixa",ex:"Etanol celulósico, HVO, FT-SAF",c:"#4da6ff",
+   d:"Usa resíduos e subprodutos agrícolas. Sem competição com alimentos. Melhor balanço de carbono.",trl:"TRL 5-8 — Escala comercial nascente"},
+  {g:"3ª Geração",fp:"Microalgas, CO₂ + H₂ renovável",eff:92,comp:"Nenhuma",ex:"SAF de algas, Power-to-Liquid",c:"#00e5a0",
+   d:"Fontes não-convencionais com altíssimo potencial. Ainda em fase de P&D. Representa o futuro da descarbonização profunda.",trl:"TRL 2-5 — P&D e demonstração"},
+];
+
+const FEEDS = [
+  {n:"Cana-de-açúcar",e:"🇧🇷",u:"Etanol, SAF-ATJ"},{n:"Soja",e:"🌱",u:"Biodiesel, HEFA-SAF"},
+  {n:"Bagaço / Palha",e:"♻️",u:"Etanol 2G, FT-SAF"},{n:"UCO (óleo usado)",e:"🍳",u:"HVO / HEFA-SAF"},
+  {n:"Gordura animal",e:"🐄",u:"HEFA, HVO"},{n:"Resíduos sólidos",e:"🗑️",u:"FT-SAF, gaseificação"},
+  {n:"Microalgas",e:"🔬",u:"SAF 3ª geração"},{n:"CO₂ + H₂",e:"⚡",u:"Power-to-Liquid SAF"},
+];
+
+const ROUTES = [
+  {r:"HEFA",mat:95,red:80,fp:"Óleos veg./UCO/gordura animal",c:"#00e5a0"},
+  {r:"FT-BTL",mat:60,red:85,fp:"Biomassa lignocelulósica",c:"#4da6ff"},
+  {r:"ATJ",mat:70,red:60,fp:"Etanol / butanol",c:"#c084fc"},
+  {r:"SIP",mat:50,red:65,fp:"Açúcares / amido",c:"#ffcc55"},
+  {r:"Co-processing",mat:80,red:40,fp:"Óleos em refinarias petro",c:"#fb923c"},
+  {r:"Power-to-Liq.",mat:25,red:90,fp:"H₂ renovável + CO₂ capturado",c:"#f472b6"},
+];
+
+const PLAYERS = [
+  {co:"Neste",sp:"HEFA / HVO",fl:"🇫🇮",sc:"Maior prod. mundial"},
+  {co:"World Energy",sp:"HEFA",fl:"🇺🇸",sc:"Pioneiro comercial"},
+  {co:"LanzaJet",sp:"ATJ — gases resíduos",fl:"🇺🇸",sc:"Tecnologia inovadora"},
+  {co:"Fulcrum BioEnergy",sp:"FT-BTL — RSU",fl:"🇺🇸",sc:"Resíduos sólidos"},
+  {co:"Petrobras + EMBRAER",sp:"Parceria SAF BR",fl:"🇧🇷",sc:"Desenvolvimento nacional"},
+  {co:"Raízen",sp:"SAF de cana-de-açúcar",fl:"🇧🇷",sc:"ATJ / 2ª geração"},
+  {co:"VERT Biofuels",sp:"HEFA — gorduras",fl:"🇧🇷",sc:"Mercado doméstico"},
+  {co:"TotalEnergies",sp:"HEFA / FT multi-rota",fl:"🇫🇷",sc:"Major integrado"},
+];
+
+const REG = [
+  {fl:"🌍",rg:"ICAO / CORSIA",ti:"Compensação Internacional",
+   d:"Exige que companhias compensem o crescimento de emissões além dos níveis de 2019. SAF é o principal instrumento de compensação.",bd:"Global",c:"#4da6ff"},
+  {fl:"🇪🇺",rg:"União Europeia",ti:"RefuelEU Aviation",
+   d:"Mandato mais rigoroso do mundo: 2% SAF em 2025, escalando para 70% em 2050. Impulsiona demanda global e atrai investimentos.",bd:"Mandatório",c:"#c084fc"},
+  {fl:"🇺🇸",rg:"Estados Unidos",ti:"SAF Grand Challenge + IRA",
+   d:"Meta de 3 bilhões de galões/ano até 2030. Incentivos fiscais de até US$ 1,75/galão via Inflation Reduction Act.",bd:"Incentivo",c:"#fb923c"},
+  {fl:"🇧🇷",rg:"Brasil",ti:"RenovaBio + ANP",
+   d:"RenovaBio regula biocombustíveis via CBIOs (créditos de descarbonização). SAF ainda aguarda regulamentação dedicada.",bd:"Em construção",c:"#00e5a0"},
+];
+
+const POLICY_TL = [
+  {y:"2009",e:"Precursor RenovaBio",rg:"🇧🇷",c:"#00e5a0"},
+  {y:"2011",e:"CORSIA framework ICAO aprovado",rg:"🌍",c:"#4da6ff"},
+  {y:"2016",e:"Acordo de Paris — 195 países",rg:"🌍",c:"#ffcc55"},
+  {y:"2017",e:"Lei RenovaBio promulgada",rg:"🇧🇷",c:"#00e5a0"},
+  {y:"2019",e:"CORSIA fase piloto iniciada",rg:"🌍",c:"#4da6ff"},
+  {y:"2021",e:"RefuelEU proposto na UE",rg:"🇪🇺",c:"#c084fc"},
+  {y:"2022",e:"SAF Grand Challenge EUA",rg:"🇺🇸",c:"#fb923c"},
+  {y:"2023",e:"Mandato 2% SAF UE vigente",rg:"🇪🇺",c:"#c084fc"},
+  {y:"2025",e:"Regulação SAF BR em consulta",rg:"🇧🇷",c:"#00e5a0"},
+  {y:"2030",e:"Meta 5% SAF global ICAO",rg:"🌍",c:"#4da6ff"},
+  {y:"2050",e:"Net-zero aviação global",rg:"🌍",c:"#f472b6"},
+];
+
+const INSIGHTS = [
+  {ico:"🏛️",ti:"Para o Governo Brasileiro",c:"#00e5a0",items:[
+    "Criar marco regulatório dedicado ao SAF com mandatos graduais e metas claras",
+    "Ampliar incentivos fiscais do RenovaBio para SAF — CBIOs diferenciados",
+    "Investir em P&D para rotas de 2ª e 3ª geração com expertise nacional",
+    "Posicionar Brasil como hub regional de SAF para América Latina e Europa",
+  ]},
+  {ico:"✈️",ti:"Para Companhias Aéreas",c:"#4da6ff",items:[
+    "Firmar contratos de longo prazo (offtake agreements) para garantir supply de SAF",
+    "Comunicar reduções de emissões para passageiros e investidores ESG",
+    "Alavancar incentivos do CORSIA para transição gradual com previsibilidade",
+    "Criar fundos internos de transição com percentual da receita das passagens",
+  ]},
+  {ico:"🌱",ti:"Para Produtores de Biomassa",c:"#ffcc55",items:[
+    "Obter certificações internacionais: ISCC, RSB, Bonsucro — acesso a prêmios de mercado",
+    "Diversificar portfólio incluindo matérias-primas 2G (resíduos, bagaço, palha)",
+    "Avaliar integração vertical: da biomassa ao SAF certificado",
+    "Monitorar e divulgar métricas de carbono para o mercado voluntário de carbono",
+  ]},
+];
+
+const ROUTE_REDUCTIONS = {HEFA:.80,ATJ:.60,"FT-BTL":.85,SIP:.65};
+let currentRoute = "HEFA";
+let simChartInstance = null;
+let currentGen = 0;
+
+/* ═══ BUILD TIMELINE ═══ */
+const tlWrap = document.getElementById("timeline-items");
+TIMELINE.forEach(ev=>{
+  tlWrap.innerHTML+=`
+  <div class="tl-item">
+    <div class="tl-dot" style="background:${ev.c}18;border:2px solid ${ev.c}55">
+      <span style="font-size:9px;font-family:'Sora',sans-serif;font-weight:700;color:${ev.c}">${ev.y.replace(/s$/,"")}</span>
+    </div>
+    <div class="card" style="padding:13px 18px">
+      <span class="badge" style="background:${ev.c}14;color:${ev.c};border:1px solid ${ev.c}28;margin-bottom:6px">${ev.y}</span>
+      <p style="font-size:13.5px;color:#8aa8c4;line-height:1.55">${ev.t}</p>
+    </div>
+  </div>`;
+});
+
+/* ═══ TYPES GRID ═══ */
+const tg = document.getElementById("types-grid");
+TYPES.forEach(b=>{
+  tg.innerHTML+=`
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div style="width:38px;height:38px;border-radius:10px;background:${b.c}1a;border:1px solid ${b.c}35;display:flex;align-items:center;justify-content:center;font-size:18px">${b.ico}</div>
+      <span style="font-family:'Sora',sans-serif;font-weight:600;color:var(--text);flex:1">${b.n}</span>
+      <span class="badge" style="background:${b.c}14;color:${b.c};border:1px solid ${b.c}2a">${b.sh}%</span>
+    </div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:12px">${b.d}</p>
+    <div style="font-size:11.5px;color:${b.c}cc;margin-bottom:10px">📍 ${b.u}</div>
+    <div style="height:5px;border-radius:3px;background:var(--border-s);overflow:hidden">
+      <div style="height:100%;border-radius:3px;width:${b.sh}%;background:linear-gradient(90deg,${b.c},${b.c}88)"></div>
+    </div>
+  </div>`;
+});
+
+/* ═══ GENERATIONS ═══ */
+function buildGenBtns(){
+  const cont=document.getElementById("gen-btns");
+  cont.innerHTML="";
+  GENS.forEach((g,i)=>{
+    const btn=document.createElement("button");
+    btn.className="tab"+(i===currentGen?" on":"");
+    btn.textContent=g.g;
+    btn.onclick=()=>{currentGen=i;buildGenBtns();buildGenCard()};
+    cont.appendChild(btn);
+  });
+}
+function buildGenCard(){
+  const g=GENS[currentGen];
+  document.getElementById("gen-card").innerHTML=`
+  <div class="card" style="border-color:${g.c}35">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px" class="g2">
+      <div>
+        <h3 style="font-family:'Sora',sans-serif;font-size:22px;font-weight:700;color:${g.c};margin-bottom:18px">${g.g}</h3>
+        ${[["Matéria-prima",g.fp],["Competição alimentar",g.comp],["Exemplos",g.ex]].map(([k,v])=>`
+        <div style="margin-bottom:14px">
+          <div style="font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${k}</div>
+          <div style="font-size:14px;color:var(--text)">${v}</div>
+        </div>`).join("")}
+        <p style="font-size:13.5px;color:var(--muted);line-height:1.62;margin-top:16px">${g.d}</p>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Eficiência Energética</div>
+        <div style="font-size:52px;font-weight:800;font-family:'Sora',sans-serif;color:${g.c}">${g.eff}%</div>
+        <div style="height:8px;border-radius:4px;background:var(--border-s);overflow:hidden;margin-top:16px">
+          <div style="height:100%;border-radius:4px;width:${g.eff}%;background:linear-gradient(90deg,${g.c},${g.c}70);transition:width .5s"></div>
+        </div>
+        <div style="margin-top:20px;padding:14px 16px;background:${g.c}0a;border:1px solid ${g.c}22;border-radius:10px">
+          <div style="font-size:11px;color:${g.c};font-weight:600;margin-bottom:6px">STATUS DE MATURIDADE (TRL)</div>
+          <div style="font-size:13px;color:var(--mid)">${g.trl}</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+buildGenBtns(); buildGenCard();
+
+/* ═══ FEEDSTOCKS ═══ */
+const fg=document.getElementById("feed-grid");
+FEEDS.forEach(f=>{
+  fg.innerHTML+=`
+  <div class="card-sm">
+    <div style="font-size:26px;margin-bottom:10px">${f.e}</div>
+    <div style="font-family:'Sora',sans-serif;font-weight:600;font-size:14px;color:var(--text);margin-bottom:6px">${f.n}</div>
+    <div style="font-size:12px;color:var(--green)">${f.u}</div>
+  </div>`;
+});
+
+/* ═══ TABS ═══ */
+function showTab(id){
+  ["types","gens","feed"].forEach(t=>{
+    document.getElementById("tab-"+t).style.display=t===id?"block":"none";
+  });
+  document.querySelectorAll("#biofuels .tab").forEach((b,i)=>{
+    b.classList.toggle("on",["types","gens","feed"][i]===id);
+  });
+}
+
+/* ═══ ROUTES GRID ═══ */
+const rg=document.getElementById("routes-grid");
+ROUTES.forEach(r=>{
+  rg.innerHTML+=`
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span style="font-family:'Sora',sans-serif;font-weight:700;font-size:17px;color:${r.c}">${r.r}</span>
+      <span class="badge" style="background:${r.c}14;color:${r.c};border:1px solid ${r.c}2e">TRL ${Math.round(r.mat/10)}</span>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:12px">Matéria-prima: <span style="color:var(--mid)">${r.fp}</span></div>
+    <div class="pbar-wrap">
+      <div class="pbar-hd"><span style="color:var(--mid)">Redução CO₂</span><span style="color:${r.c};font-weight:700">${r.red}%</span></div>
+      <div class="pbar-track"><div class="pbar-fill" style="width:${r.red}%;background:${r.c}"></div></div>
+    </div>
+    <div class="pbar-wrap">
+      <div class="pbar-hd"><span style="color:var(--mid)">Maturidade</span><span style="color:${r.c}aa;font-weight:700">${r.mat}%</span></div>
+      <div class="pbar-track"><div class="pbar-fill" style="width:${r.mat}%;background:${r.c}88"></div></div>
+    </div>
+  </div>`;
+});
+
+/* ═══ PLAYERS ═══ */
+const pg=document.getElementById("players-grid");
+PLAYERS.forEach(p=>{
+  pg.innerHTML+=`
+  <div class="card-sm">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+      <span style="font-family:'Sora',sans-serif;font-weight:600;font-size:13px;color:var(--text);flex:1">${p.co}</span>
+      <span style="font-size:17px">${p.fl}</span>
+    </div>
+    <div style="font-size:11.5px;color:var(--purple)">${p.sp}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">${p.sc}</div>
+  </div>`;
+});
+
+/* ═══ REG GRID ═══ */
+const regg=document.getElementById("reg-grid");
+REG.forEach(r=>{
+  regg.innerHTML+=`
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:22px">${r.fl}</span>
+      <span class="badge" style="background:${r.c}14;color:${r.c};border:1px solid ${r.c}2a">${r.bd}</span>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px">${r.rg}</div>
+    <div style="font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--text);margin-bottom:10px">${r.ti}</div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.6">${r.d}</p>
+  </div>`;
+});
+
+/* ═══ POLICY TIMELINE ═══ */
+const ptl=document.getElementById("policy-tl");
+POLICY_TL.forEach((p,i)=>{
+  ptl.innerHTML+=`
+  <div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;width:90px;position:relative">
+    ${i<POLICY_TL.length-1?`<div style="position:absolute;top:20px;left:50%;width:100%;height:2px;background:linear-gradient(90deg,${p.c}60,${POLICY_TL[i+1].c}60);z-index:0"></div>`:""}
+    <div style="width:40px;height:40px;border-radius:50%;background:${p.c}18;border:2px solid ${p.c}55;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;flex-shrink:0">
+      <span style="font-size:9.5px;font-family:'Sora',sans-serif;font-weight:700;color:${p.c};text-align:center;line-height:1.2">${p.y.slice(2)}</span>
+    </div>
+    <div style="margin-top:10px;text-align:center;padding:0 3px">
+      <div style="font-size:9.5px;font-family:'Sora',sans-serif;font-weight:700;color:${p.c};margin-bottom:4px">${p.y}</div>
+      <div style="font-size:9.5px;color:var(--muted);line-height:1.45;margin-bottom:6px">${p.e}</div>
+      <span class="badge" style="background:${p.c}0f;color:${p.c};border:1px solid ${p.c}1e;font-size:8.5px">${p.rg}</span>
+    </div>
+  </div>`;
+});
+
+/* ═══ INSIGHTS ═══ */
+const ig=document.getElementById("insights-grid");
+INSIGHTS.forEach(s=>{
+  ig.innerHTML+=`
+  <div class="card" style="border-color:${s.c}22">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <span style="font-size:22px">${s.ico}</span>
+      <h3 style="font-family:'Sora',sans-serif;font-weight:600;font-size:14.5px;color:${s.c}">${s.ti}</h3>
+    </div>
+    <ul style="list-style:none;display:flex;flex-direction:column;gap:10px">
+      ${s.items.map(it=>`
+      <li style="display:flex;gap:9px;align-items:flex-start">
+        <span style="color:${s.c};flex-shrink:0;margin-top:2px;font-size:13px">✓</span>
+        <span style="font-size:13px;color:var(--mid);line-height:1.55">${it}</span>
+      </li>`).join("")}
+    </ul>
+  </div>`;
+});
+
+/* ═══ ROUTE BUTTONS ═══ */
+const rb=document.getElementById("route-btns");
+Object.keys(ROUTE_REDUCTIONS).forEach(k=>{
+  const b=document.createElement("button");
+  b.className="tab"+(k===currentRoute?" on":"");
+  b.innerHTML=`${k} <span style="color:var(--muted)">↓${Math.round(ROUTE_REDUCTIONS[k]*100)}%</span>`;
+  b.onclick=()=>{
+    currentRoute=k;
+    document.querySelectorAll("#route-btns .tab").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    updateSim();
+  };
+  rb.appendChild(b);
+});
+
+/* ═══ CHARTS ═══ */
+const CA={responsive:true,maintainAspectRatio:false};
+
+/* Emissions chart */
+new Chart(document.getElementById("emChart"),{
+  type:"bar",
+  data:{
+    labels:["Querosene","HEFA-SAF","FT-BTL","ATJ-SAF","SIP-SAF","Etanol 2G"],
+    datasets:[{
+      label:"Emissões (%)",
+      data:[100,20,15,40,35,28],
+      backgroundColor:["#f87171","#00e5a0","#4da6ff","#c084fc","#ffcc55","#fb923c"],
+      borderRadius:5,
+    }]
+  },
+  options:{...CA,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw}%`}}},
+    scales:{x:{ticks:{color:"#5a7a99",font:{size:10}},grid:{color:"#1c3352"}},y:{ticks:{color:"#5a7a99",font:{size:11}},grid:{color:"#1c3352"}}}}
+});
+
+/* Radar chart (as bar for HTML simplicity) */
+new Chart(document.getElementById("radarChart"),{
+  type:"bar",
+  data:{
+    labels:["Maturidade","Red. Emissões","Escalab.","Custo","Sustentab.","Potencial BR"],
+    datasets:[
+      {label:"HEFA",data:[95,80,85,60,70,88],backgroundColor:"#00e5a022",borderColor:"#00e5a0",borderWidth:2,borderRadius:3},
+      {label:"ATJ", data:[70,60,65,35,80,92],backgroundColor:"#c084fc22",borderColor:"#c084fc",borderWidth:2,borderRadius:3},
+      {label:"FT-BTL",data:[60,85,55,30,90,70],backgroundColor:"#4da6ff22",borderColor:"#4da6ff",borderWidth:2,borderRadius:3},
+    ]
+  },
+  options:{...CA,plugins:{legend:{labels:{color:"#5a7a99",boxWidth:10,font:{size:10}}}},
+    scales:{x:{ticks:{color:"#5a7a99",font:{size:9.5},maxRotation:30},grid:{color:"#1c3352"}},y:{ticks:{color:"#5a7a99",font:{size:10}},grid:{color:"#1c3352"},max:100}}}
+});
+
+/* Env chart */
+new Chart(document.getElementById("envChart"),{
+  type:"bar",
+  data:{
+    labels:["CO₂ (LCA)","Uso Terra","Água","Biodiversidade","Qualidade Ar","NOx/SOx"],
+    datasets:[
+      {label:"SAF",   data:[85,55,50,65,88,75],backgroundColor:"#00e5a0aa",borderRadius:3,borderSkipped:false},
+      {label:"Fóssil",data:[0,85,88,20,12,15],backgroundColor:"#f87171aa",borderRadius:3,borderSkipped:false},
+    ]
+  },
+  options:{...CA,indexAxis:"y",
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw}`}}},
+    scales:{x:{ticks:{color:"#5a7a99",font:{size:10}},grid:{color:"#1c3352"},max:100},y:{ticks:{color:"#5a7a99",font:{size:11}},grid:{color:"#1c3352"}}}}
+});
+
+/* Brazil potential chart */
+new Chart(document.getElementById("brPotChart"),{
+  type:"bar",
+  data:{
+    labels:["Cana-de-açúcar","Bagaço/Palha","Soja/UCO","Eucalipto","Resíduos","Algas"],
+    datasets:[{
+      label:"Potencial (%)",
+      data:[92,85,78,70,62,55],
+      backgroundColor:["#00e5a0","#4da6ff","#ffcc55","#c084fc","#f472b6","#fb923c"],
+      borderRadius:5,
+    }]
+  },
+  options:{...CA,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:"#5a7a99",font:{size:10.5}},grid:{color:"#1c3352"}},y:{ticks:{color:"#5a7a99",font:{size:11}},grid:{color:"#1c3352"},max:100}}}
+});
+
+/* Cost chart */
+new Chart(document.getElementById("costChart"),{
+  type:"bar",
+  data:{
+    labels:["Querosene","HEFA hoje","ATJ hoje","FT-BTL","HEFA 2035","ATJ 2035"],
+    datasets:[{
+      label:"USD/litro",
+      data:[0.6,2.1,3.5,4.0,1.1,1.8],
+      backgroundColor:["#f87171","#ffcc55","#4da6ff","#c084fc","#00e5a0","#34d399"],
+      borderRadius:5,
+    }]
+  },
+  options:{...CA,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:"#5a7a99",font:{size:10},maxRotation:35},grid:{color:"#1c3352"}},
+      y:{ticks:{color:"#5a7a99",font:{size:11},callback:v=>`$${v}`},grid:{color:"#1c3352"}}}}
+});
+
+/* Market chart */
+new Chart(document.getElementById("mktChart"),{
+  type:"line",
+  data:{
+    labels:["2021","2022","2023","2025","2030","2035","2040","2050"],
+    datasets:[
+      {label:"SAF",data:[0.03,0.24,0.6,2.5,15,52,110,198],borderColor:"#00e5a0",backgroundColor:"rgba(0,229,160,.12)",fill:true,tension:.4,borderWidth:2.5,pointRadius:3,pointBackgroundColor:"#00e5a0"},
+      {label:"Querosene",data:[320,310,315,322,312,288,255,180],borderColor:"#f87171",backgroundColor:"transparent",fill:false,tension:.4,borderWidth:2,pointRadius:3,borderDash:[5,3],pointBackgroundColor:"#f87171"},
+    ]
+  },
+  options:{...CA,plugins:{legend:{labels:{color:"#5a7a99",boxWidth:10,font:{size:10}}}},
+    scales:{x:{ticks:{color:"#5a7a99",font:{size:11}},grid:{color:"#1c3352"}},y:{ticks:{color:"#5a7a99",font:{size:11}},grid:{color:"#1c3352"}}}}
+});
+
+/* Sim chart */
+simChartInstance = new Chart(document.getElementById("simChart"),{
+  type:"bar",
+  data:{
+    labels:["Querosene Fóssil","Com SAF"],
+    datasets:[{
+      label:"CO₂ (ton)",
+      data:[0,0],
+      backgroundColor:["#f87171","#00e5a0"],
+      borderRadius:6,
+    }]
+  },
+  options:{...CA,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{color:"#5a7a99",font:{size:11}},grid:{color:"#1c3352"}},y:{ticks:{color:"#5a7a99",font:{size:11}},grid:{color:"#1c3352"}}}}
+});
+
+/* ═══ SIMULATOR ═══ */
+function updateSim(){
+  const flights=+document.getElementById("sl-flights").value;
+  const blend=+document.getElementById("sl-blend").value;
+  const dist=+document.getElementById("sl-dist").value;
+  document.getElementById("out-flights").textContent=flights+" voos";
+  document.getElementById("out-blend").textContent=blend+"%";
+  document.getElementById("out-dist").textContent=dist.toLocaleString("pt-BR")+" km";
+
+  const base=0.115;
+  const fossil=flights*dist*base;
+  const red=ROUTE_REDUCTIONS[currentRoute]||.80;
+  const withSAF=fossil*(1-(blend/100)*red);
+  const saved=fossil-withSAF;
+  const pct=((saved/fossil)*100).toFixed(1);
+  const trees=Math.round(saved/21);
+
+  document.getElementById("sim-fossil").textContent=(fossil/1000).toFixed(1)+"t";
+  document.getElementById("sim-saf").textContent=(withSAF/1000).toFixed(1)+"t";
+  document.getElementById("sim-pct").textContent="-"+pct+"%";
+  document.getElementById("sim-saved").textContent=(saved/1000).toFixed(1)+"t CO₂";
+  document.getElementById("sim-trees").textContent="≈ "+trees.toLocaleString("pt-BR")+" árvores plantadas por mês";
+  document.getElementById("sim-bar").style.width=pct+"%";
+
+  simChartInstance.data.datasets[0].data=[Math.round(fossil/1000),Math.round(withSAF/1000)];
+  simChartInstance.update();
+}
+updateSim();
+
+/* ═══ NAVIGATION ═══ */
+function goto(id){
+  document.getElementById(id).scrollIntoView({behavior:"smooth",block:"start"});
+  document.querySelectorAll(".nl").forEach(l=>{
+    l.classList.toggle("active",l.getAttribute("onclick").includes("'"+id+"'"));
+  });
+  closeSidebar();
+}
+
+/* IntersectionObserver for active nav */
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const id=e.target.id;
+      document.querySelectorAll(".nl").forEach(l=>{
+        l.classList.toggle("active",l.getAttribute("onclick")&&l.getAttribute("onclick").includes("'"+id+"'"));
+      });
+    }
+  });
+},{rootMargin:"-38% 0px -50% 0px"});
+["hero","energy","biofuels","saf","env","reg","econ","sim","insights"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) io.observe(el);
+});
+
+/* ═══ MOBILE SIDEBAR ═══ */
+function toggleSidebar(){
+  const sb=document.getElementById("sidebar");
+  const ov=document.getElementById("overlay");
+  sb.classList.toggle("open");
+  ov.classList.toggle("on");
+  document.getElementById("hamBtn").textContent=sb.classList.contains("open")?"✕":"☰";
+}
+function closeSidebar(){
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("overlay").classList.remove("on");
+  document.getElementById("hamBtn").textContent="☰";
+}
+
+/* ═══ MODE TOGGLE ═══ */
+function setMode(tech){
+  document.getElementById("modeBasic").classList.toggle("active",!tech);
+  document.getElementById("modeTech").classList.toggle("active",tech);
+  document.body.classList.toggle("tech-mode",tech);
+
+  const banner=document.getElementById("mode-banner");
+  banner.textContent=tech?"🔬 Modo Técnico":"📚 Modo Básico";
+  banner.className=tech?"tech":"basic";
+
+  const hint=document.getElementById("mode-hint");
+  hint.style.background=tech?"rgba(0,229,160,.08)":"rgba(77,166,255,.08)";
+  hint.style.borderColor=tech?"rgba(0,229,160,.18)":"rgba(77,166,255,.18)";
+  hint.innerHTML=tech
+    ? '<p style="font-size:11px;color:#00e5a0;line-height:1.5">🔬 <strong>Técnico:</strong> dados científicos e referências</p>'
+    : '<p style="font-size:11px;color:#4da6ff;line-height:1.5">📚 <strong>Básico:</strong> linguagem acessível para todos</p>';
+
+  /* Flash sections to signal change */
+  document.querySelectorAll(".sec, section").forEach(s=>{
+    s.style.transition="opacity .15s";
+    s.style.opacity="0.6";
+    setTimeout(()=>{ s.style.opacity="1"; },160);
+  });
+}
+</script>
+</body>
+</html>
